@@ -4,6 +4,12 @@ Turn **ONE flat image** (or a single prompt) into a **60fps Apple-style scroll-p
 
 > An Agent Skill for **Google Antigravity**, Claude Code, Cursor, and any `SKILL.md`-compatible coding agent.
 
+## Scroll Parallax Demo
+
+![Scroll-parallax demo showing the headline rising behind the mountain layers](media/banana3_parallax_demo.gif)
+
+[Watch the original 60 fps MP4](media/banana3_parallax_demo.mp4)
+
 ## Why This Exists
 
 - **Zero AI video flickering**: Every frame is GPU-composited from lossless native RGBA PNG layers at 60fps.
