@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{PAGE_TITLE}}</title>
+  <style>
+    :root {
+      --bg: #07090f;
+      --fg: #f5f7fa;
+      --muted: rgba(245, 247, 250, 0.68);
+      --glass: rgba(15, 18, 28, 0.72);
+      --border: rgba(255, 255, 255, 0.14);
+      --accent: {{ACCENT_COLOR}};
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      background: var(--bg);
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Helvetica Neue", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+    }
+
+    .hero-track {
+      position: relative;
+      height: 215vh;
+    }
+
+    .hero-stage {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      perspective: 1400px;
+      background: #05070c;
+    }
+
+    .scene-3d {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      transition: transform 0.95s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    body.exploded .scene-3d {
+      transform: rotateY(-25deg) rotateX(11deg) scale(0.74);
+    }
+
+    .parallax-layer {
+      position: absolute;
+      inset: -3%;
+      width: 106%;
+      height: 106%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      will-change: transform, opacity;
+      pointer-events: none;
+      transition: box-shadow 0.55s ease, border 0.55s ease;
+    }
+
+    body.exploded .parallax-layer {
+      border: 1.5px solid color-mix(in srgb, var(--accent) 60%, transparent);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+      border-radius: 14px;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .parallax-layer img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      user-select: none;
+    }
+
+    .layer-tag {
+      position: absolute;
+      top: 22px;
+      left: 24px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(7, 9, 15, 0.82);
+      border: 1px solid color-mix(in srgb, var(--accent) 60%, transparent);
+      color: #e0f2fe;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      opacity: 0;
+      transform: translateY(-6px);
+      transition: opacity 0.4s ease, transform 0.4s ease;
+      backdrop-filter: blur(10px);
+    }
+
+    body.exploded .layer-tag {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Hero Typography — sandwiched behind Layer 2 so it rises out of the mid-ground on scroll */
+    .hero-copy {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 0 24px;
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
+
+    .hero-kicker {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: color-mix(in srgb, var(--accent) 85%, white);
+      margin-bottom: 12px;
+      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.65);
+    }
+
+    .hero-title {
+      font-size: clamp(50px, 7.8vw, 122px);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.04;
+      background: linear-gradient(180deg, #ffffff 0%, #e0f2fe 65%, rgba(186, 230, 253, 0.85) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 12px 36px rgba(0, 0, 0, 0.55));
+    }
+
+    .hero-sub {
+      margin-top: 14px;
+      max-width: 600px;
+      font-size: clamp(16px, 1.55vw, 22px);
+      line-height: 1.55;
+      color: rgba(241, 245, 249, 0.92);
+      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.78);
+    }
+
+    .stage-vignette {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 50% 42%, transparent 50%, rgba(5, 7, 12, 0.35) 100%),
+        linear-gradient(180deg, rgba(5, 7, 12, 0.16) 0%, transparent 18%, transparent 82%, rgba(7, 9, 15, 0.95) 100%);
+      z-index: 30;
+    }
+
+    .scroll-hint {
+      position: absolute;
+      bottom: 26px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.78);
+      transition: opacity 0.35s ease;
+      pointer-events: none;
+    }
+
+    .scroll-pill {
+      width: 22px;
+      height: 36px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(255, 255, 255, 0.55);
+      display: flex;
+      justify-content: center;
+      padding-top: 6px;
+    }
+
+    .scroll-dot {
+      width: 3px;
+      height: 7px;
+      border-radius: 999px;
+      background: #fff;
+      animation: wheel 1.6s ease-in-out infinite;
+    }
+
+    @keyframes wheel {
+      0% { transform: translateY(0); opacity: 1; }
+      75% { transform: translateY(12px); opacity: 0; }
+      100% { transform: translateY(0); opacity: 0; }
+    }
+
+    .below-fold {
+      position: relative;
+      z-index: 50;
+      background: var(--bg);
+      padding: 88px 24px 120px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .below-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      text-align: center;
+    }
+
+    .below-inner h2 {
+      font-size: clamp(28px, 3.8vw, 46px);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 16px;
+    }
+
+    .below-inner p {
+      font-size: 17px;
+      line-height: 1.7;
+      color: var(--muted);
+      max-width: 660px;
+      margin: 0 auto 42px;
+    }
+
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 18px;
+      text-align: left;
+    }
+
+    .feature-card {
+      padding: 24px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+    }
+
+    .feature-card h3 {
+      font-size: 16px;
+      margin-bottom: 8px;
+      color: #f8fafc;
+    }
+
+    .feature-card p {
+      font-size: 14px;
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .hud {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      z-index: 100;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      transition: opacity 0.25s ease;
+    }
+
+    body.hide-hud .hud,
+    body.hide-hud .drawer,
+    body.hide-hud .scroll-hint {
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+
+    .hud-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--glass);
+      color: var(--fg);
+      padding: 8px 13px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      backdrop-filter: blur(14px);
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .hud-btn:hover {
+      background: rgba(30, 38, 58, 0.85);
+      border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+    }
+
+    .hud-btn.active {
+      background: color-mix(in srgb, var(--accent) 35%, rgba(15, 18, 28, 0.8));
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .drawer {
+      position: fixed;
+      top: 64px;
+      right: 18px;
+      z-index: 100;
+      width: 310px;
+      padding: 16px;
+      border-radius: 16px;
+      background: rgba(12, 15, 24, 0.9);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(18px);
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+
+    .drawer.open { display: flex; }
+    .drawer h4 { font-size: 13px; font-weight: 600; color: #e2e8f0; }
+
+    .slot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px dashed rgba(255, 255, 255, 0.16);
+      font-size: 12px;
+    }
+
+    .slot label { cursor: pointer; color: var(--accent); font-weight: 500; }
+    .slot input[type="file"] { display: none; }
+
+    .text-input {
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.05);
+      color: #fff;
+      font-size: 12px;
+      outline: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="hud">
+    <button class="hud-btn" id="btnReel">Demo Reel (R)</button>
+    <button class="hud-btn" id="btnAutoPlay">Auto Scroll (Space)</button>
+    <button class="hud-btn" id="btnExplode">3D Explode (E)</button>
+    <button class="hud-btn" id="btnDrawer">Swap Layers / Copy</button>
+    <button class="hud-btn" id="btnHide">Hide HUD (H)</button>
+  </div>
+
+  <div class="drawer" id="drawer">
+    <h4>Layers &amp; Copy</h4>
+    <div class="slot">
+      <span>Layer 1 · {{LAYER1_LABEL}}</span>
+      <label>Replace<input type="file" accept="image/*" data-layer="1" /></label>
+    </div>
+    <div class="slot">
+      <span>Layer 2 · {{LAYER2_LABEL}}</span>
+      <label>Replace<input type="file" accept="image/*" data-layer="2" /></label>
+    </div>
+    <div class="slot">
+      <span>Layer 3 · {{LAYER3_LABEL}}</span>
+      <label>Replace<input type="file" accept="image/*" data-layer="3" /></label>
+    </div>
+    <div class="slot">
+      <span>Layer 4 · {{LAYER4_LABEL}}</span>
+      <label>Replace<input type="file" accept="image/*" data-layer="4" /></label>
+    </div>
+    <input class="text-input" id="inputTitle" value="{{HERO_TITLE}}" placeholder="Headline" />
+    <input class="text-input" id="inputSub" value="{{HERO_SUBTITLE}}" placeholder="Subtitle" />
+  </div>
+
+  <section class="hero-track" id="heroTrack">
+    <div class="hero-stage">
+      <div class="scene-3d" id="scene3d">
+
+        <div class="parallax-layer" id="layer1" style="z-index: 1;">
+          <span class="layer-tag">LAYER 01 · {{LAYER1_LABEL}}</span>
+          <img id="img1" src="layers/layer1_bg.jpg" alt="Layer 1 Background" />
+        </div>
+
+        <div class="hero-copy" id="heroCopy" style="z-index: 2;">
+          <div class="hero-kicker">{{HERO_KICKER}}</div>
+          <h1 class="hero-title" id="displayTitle">{{HERO_TITLE}}</h1>
+          <p class="hero-sub" id="displaySub">{{HERO_SUBTITLE}}</p>
+        </div>
+
+        <div class="parallax-layer" id="layer2" style="z-index: 3;">
+          <span class="layer-tag">LAYER 02 · {{LAYER2_LABEL}}</span>
+          <img id="img2" src="layers/layer2_mid.png" alt="Layer 2 Midground" />
+        </div>
+
+        <div class="parallax-layer" id="layer3" style="z-index: 4;">
+          <span class="layer-tag">LAYER 03 · {{LAYER3_LABEL}}</span>
+          <img id="img3" src="layers/layer3_fg.png" alt="Layer 3 Foreground" />
+        </div>
+
+        <div class="parallax-layer" id="layer4" style="z-index: 5;">
+          <span class="layer-tag">LAYER 04 · {{LAYER4_LABEL}}</span>
+          <img id="img4" src="layers/layer4_front.png" alt="Layer 4 Front" />
+        </div>
+
+      </div>
+
+      <div class="stage-vignette"></div>
+
+      <div class="scroll-hint" id="scrollHint">
+        <div class="scroll-pill"><div class="scroll-dot"></div></div>
+        <span>Scroll or Press Space</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="below-fold">
+    <div class="below-inner">
+      <h2>{{BELOW_TITLE}}</h2>
+      <p>{{BELOW_DESC}}</p>
+      <div class="feature-grid">
+        <div class="feature-card">
+          <h3>{{CARD1_TITLE}}</h3>
+          <p>{{CARD1_DESC}}</p>
+        </div>
+        <div class="feature-card">
+          <h3>{{CARD2_TITLE}}</h3>
+          <p>{{CARD2_DESC}}</p>
+        </div>
+        <div class="feature-card">
+          <h3>{{CARD3_TITLE}}</h3>
+          <p>{{CARD3_DESC}}</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    const track = document.getElementById('heroTrack');
+    const layers = [
+      document.getElementById('layer1'),
+      document.getElementById('layer2'),
+      document.getElementById('layer3'),
+      document.getElementById('layer4'),
+    ];
+    const heroCopy = document.getElementById('heroCopy');
+    const scrollHint = document.getElementById('scrollHint');
+
+    let targetProgress = 0;
+    let currentProgress = 0;
+    let mouseX = 0;
+    let mouseY = 0;
+    let currentMouseX = 0;
+    let currentMouseY = 0;
+    let isExploded = false;
+    let isAutoPlaying = false;
+    let autoPlayRaf = null;
+
+    document.querySelectorAll('input[type="file"][data-layer]').forEach((input) => {
+      input.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        document.getElementById(`img${input.dataset.layer}`).src = URL.createObjectURL(file);
+      });
+    });
+
+    document.getElementById('inputTitle').addEventListener('input', (e) => {
+      document.getElementById('displayTitle').textContent = e.target.value;
+    });
+    document.getElementById('inputSub').addEventListener('input', (e) => {
+      document.getElementById('displaySub').textContent = e.target.value;
+    });
+
+    function updateTargetProgress() {
+      const rect = track.getBoundingClientRect();
+      const maxScroll = Math.max(1, track.offsetHeight - window.innerHeight);
+      const scrolled = Math.min(maxScroll, Math.max(0, -rect.top));
+      targetProgress = scrolled / maxScroll;
+      scrollHint.style.opacity = targetProgress > 0.05 ? '0' : '1';
+    }
+
+    window.addEventListener('scroll', updateTargetProgress, { passive: true });
+    window.addEventListener('mousemove', (e) => {
+      mouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+      mouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+    });
+
+    function render() {
+      currentProgress += (targetProgress - currentProgress) * 0.12;
+      currentMouseX += (mouseX - currentMouseX) * 0.06;
+      currentMouseY += (mouseY - currentMouseY) * 0.06;
+
+      const p = currentProgress;
+      const mx = currentMouseX;
+      const my = currentMouseY;
+
+      if (isExploded) {
+        layers[0].style.transform = `translate3d(${mx * -6}px, ${my * -6}px, -210px)`;
+        heroCopy.style.transform  = `translate3d(${mx * -10}px, -14vh, -95px) scale(0.96)`;
+        heroCopy.style.opacity    = '0.95';
+        layers[1].style.transform = `translate3d(${mx * -14}px, ${my * -10}px, 10px)`;
+        layers[2].style.transform = `translate3d(${mx * -22}px, ${my * -16}px, 145px)`;
+        layers[3].style.transform = `translate3d(${mx * -32}px, ${my * -22}px, 285px)`;
+      } else {
+        layers[0].style.transform = `translate3d(${mx * -6}px, ${p * -12 + my * -4}px, 0) scale(${1.0 + p * 0.07})`;
+
+        const titleVh = 29 - p * 48;
+        const titleScale = 0.88 + p * 0.14;
+        const titleOpacity = Math.min(1, 0.15 + p * 1.45);
+        heroCopy.style.transform = `translate3d(${mx * -12}px, ${titleVh}vh, 0) scale(${titleScale})`;
+        heroCopy.style.opacity = titleOpacity.toFixed(3);
+
+        layers[1].style.transform = `translate3d(${mx * -14}px, ${p * -14 + my * -8}px, 0) scale(${1.0 + p * 0.12})`;
+        layers[2].style.transform = `translate3d(${mx * -24}px, ${p * 18 + my * -12}px, 0) scale(${1.0 + p * 0.24})`;
+        layers[3].style.transform = `translate3d(${mx * -38}px, ${p * 32 + my * -18}px, 0) scale(${1.0 + p * 0.44})`;
+      }
+
+      requestAnimationFrame(render);
+    }
+
+    updateTargetProgress();
+    render();
+
+    function animateScrollTo(destY, duration) {
+      return new Promise((resolve) => {
+        const startY = window.scrollY;
+        const distance = destY - startY;
+        const startTime = performance.now();
+        function step(now) {
+          if (!isAutoPlaying) { resolve(); return; }
+          const t = Math.min(1, (now - startTime) / duration);
+          const eased = -(Math.cos(Math.PI * t) - 1) / 2;
+          window.scrollTo(0, startY + distance * eased);
+          if (t < 1) {
+            autoPlayRaf = requestAnimationFrame(step);
+          } else {
+            resolve();
+          }
+        }
+        autoPlayRaf = requestAnimationFrame(step);
+      });
+    }
+
+    function sleep(ms) {
+      return new Promise((r) => setTimeout(r, ms));
+    }
+
+    async function toggleAutoPlay() {
+      const btn = document.getElementById('btnAutoPlay');
+      if (isAutoPlaying) {
+        isAutoPlaying = false;
+        btn.classList.remove('active');
+        btn.textContent = 'Auto Scroll (Space)';
+        if (autoPlayRaf) cancelAnimationFrame(autoPlayRaf);
+        return;
+      }
+
+      isAutoPlaying = true;
+      btn.classList.add('active');
+      btn.textContent = 'Pause (Space)';
+
+      const heroEnd = track.offsetHeight - window.innerHeight;
+      const pageEnd = document.documentElement.scrollHeight - window.innerHeight;
+      if (window.scrollY >= heroEnd - 10) {
+        window.scrollTo({ top: 0, behavior: 'instant' });
+        await sleep(150);
+      }
+
+      await animateScrollTo(heroEnd, 3800);
+      if (!isAutoPlaying) return;
+      await sleep(1100);
+      if (!isAutoPlaying) return;
+      await animateScrollTo(pageEnd, 1400);
+
+      isAutoPlaying = false;
+      btn.classList.remove('active');
+      btn.textContent = 'Auto Scroll (Space)';
+    }
+
+    window.runDemoReel = async function () {
+      if (isAutoPlaying) return;
+      isAutoPlaying = true;
+      document.body.classList.add('hide-hud');
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      currentProgress = 0;
+      targetProgress = 0;
+
+      isExploded = true;
+      document.body.classList.add('exploded');
+      await sleep(2100);
+
+      isExploded = false;
+      document.body.classList.remove('exploded');
+      await sleep(1150);
+
+      const heroEnd = track.offsetHeight - window.innerHeight;
+      const pageEnd = document.documentElement.scrollHeight - window.innerHeight;
+      await animateScrollTo(heroEnd, 3800);
+      await sleep(1100);
+      await animateScrollTo(pageEnd, 1400);
+      await sleep(800);
+
+      isAutoPlaying = false;
+    };
+
+    function toggleExplode() {
+      isExploded = !isExploded;
+      document.body.classList.toggle('exploded', isExploded);
+      document.getElementById('btnExplode').classList.toggle('active', isExploded);
+    }
+
+    document.getElementById('btnReel').addEventListener('click', () => window.runDemoReel());
+    document.getElementById('btnAutoPlay').addEventListener('click', toggleAutoPlay);
+    document.getElementById('btnExplode').addEventListener('click', toggleExplode);
+    document.getElementById('btnDrawer').addEventListener('click', () => {
+      document.getElementById('drawer').classList.toggle('open');
+    });
+    document.getElementById('btnHide').addEventListener('click', () => {
+      document.body.classList.toggle('hide-hud');
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT') return;
+      if (e.code === 'Space') { e.preventDefault(); toggleAutoPlay(); }
+      if (e.key.toLowerCase() === 'r') window.runDemoReel();
+      if (e.key.toLowerCase() === 'e') toggleExplode();
+      if (e.key.toLowerCase() === 'h') document.body.classList.toggle('hide-hud');
+    });
+  </script>
+</body>
+</html>
